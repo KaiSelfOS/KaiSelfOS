@@ -372,7 +372,7 @@ fun KaiVoiceAssistantScreen(prefs: AppPrefs, onSpeak: (String) -> Unit) {
                     prefs.focusLockActive = true
                 }
                 val isNext = lower.contains("next") || lower.contains("agla") || lower.contains("aage")
-                runAutoBrain(customCommand = if (isNext) null else heard, moveNext = isNext)
+                runAutoBrain(if (isNext) null else heard, moveNext = isNext)
             }
         }
     }
@@ -390,7 +390,7 @@ fun KaiVoiceAssistantScreen(prefs: AppPrefs, onSpeak: (String) -> Unit) {
                         colors = listOf(NeonCyan, NeonViolet),
                         modifier = Modifier.weight(1.3f)
                     ) {
-                        runAutoBrain(customCommand = null, moveNext = false)
+                        runAutoBrain(null, moveNext = false)
                     }
                     NeonButton(
                         text = "AGLA TOPIC ->",
@@ -398,7 +398,7 @@ fun KaiVoiceAssistantScreen(prefs: AppPrefs, onSpeak: (String) -> Unit) {
                         colors = listOf(NeonAmber, NeonPink),
                         modifier = Modifier.weight(0.9f)
                     ) {
-                        runAutoBrain(customCommand = null, moveNext = true)
+                        runAutoBrain(null, moveNext = true)
                     }
                 }
             }
