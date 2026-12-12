@@ -386,7 +386,7 @@ fun KaiVoiceAssistantScreen(prefs: AppPrefs, onSpeak: (String) -> Unit) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     NeonButton(
                         text = "CHAL PADHAI SHURU KAR",
-                        icon = Icons.Default.Psychology,
+                        icon = Icons.Default.PlayArrow,
                         colors = listOf(NeonCyan, NeonViolet),
                         modifier = Modifier.weight(1.3f)
                     ) {
@@ -394,7 +394,7 @@ fun KaiVoiceAssistantScreen(prefs: AppPrefs, onSpeak: (String) -> Unit) {
                     }
                     NeonButton(
                         text = "AGLA TOPIC ->",
-                        icon = Icons.Default.SkipNext,
+                        icon = Icons.Default.Bolt,
                         colors = listOf(NeonAmber, NeonPink),
                         modifier = Modifier.weight(0.9f)
                     ) {
