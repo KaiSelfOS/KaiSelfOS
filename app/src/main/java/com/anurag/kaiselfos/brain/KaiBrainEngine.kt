@@ -31,7 +31,9 @@ object KaiBrainEngine {
     }
 
     suspend fun generateAutonomousLesson(context: Context, prefs: AppPrefs, customCommand: String? = null): String {
-        val (idx, topic) = getNextTopic(context)
+        val pair = getNextTopic(context)
+        val lessonNum = pair.first + 1
+        val topic = pair.second
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         val timeContext = when {
             hour < 12 -> "Morning high-focus session"
@@ -43,7 +45,7 @@ object KaiBrainEngine {
         val prompt = if (!customCommand.isNullOrBlank()) {
             "You are KAI, Anurag's autonomous personal AI mentor and live teacher in Kanpur (BSc 3rd sem CBZ at DAV College, BCA 2nd sem IGNOU, 46kg weight gain, YouTuber Kaivorlo Gaming). Anurag said: $customCommand. Respond directly, take charge immediately, teach clearly in natural spoken Hinglish from zero level with exam-ready points and 1 quick recall question at the end. Keep under 160 words, NO markdown stars or hashtags so Text-to-Speech reads it smoothly."
         } else {
-            "You are KAI, Anurag's autonomous AI personal tutor. Current time context: $timeContext. Automatically start teaching Lesson #${idx + 1}: $topic. Start energetically in Hinglish, explain the core concept from absolute zero, give 3 high-scoring exam points he can write in his paper, and end with 1 short oral question for Anurag to answer out loud. Keep under 170 words, NO markdown symbols so voice output sounds completely natural."
+            "You are KAI, Anurag's autonomous AI personal tutor. Current time context: $timeContext. Automatically start teaching Lesson $lessonNum: $topic. Start energetically in Hinglish, explain the core concept from absolute zero, give 3 high-scoring exam points he can write in his paper, and end with 1 short oral question for Anurag to answer out loud. Keep under 170 words, NO markdown symbols so voice output sounds completely natural."
         }
         return GeminiClient.generate(prefs.apiKey, prompt)
     }
