@@ -18,7 +18,7 @@ object GeminiClient {
 
     suspend fun generate(apiKey: String, prompt: String): String = withContext(Dispatchers.IO) {
         if (apiKey.isBlank()) {
-            return@withContext "API Key missing! Upar Settings icon pe click karke apni free Gemini API key daal."
+            return@withContext "API Key missing! Upar Settings icon pe tap karke apni free Gemini API key daal."
         }
         try {
             val url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=$apiKey"
