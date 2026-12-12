@@ -389,9 +389,7 @@ fun SpokenEnglishAndTestScreen(prefs: AppPrefs) {
                 scope.launch {
                     output = GeminiClient.generate(
                         prefs.apiKey,
-                        "Analyze Anurag's submission strictly and helpfully. Correct grammar/mistakes, give score out of 10, and show weak areas to improve:
-
-$userAttempt"
+                        "Analyze Anurag's submission strictly and helpfully. Correct grammar/mistakes, give score out of 10, and show weak areas to improve:\n\n$userAttempt"
                     )
                     loading = false
                 }
@@ -429,11 +427,7 @@ fun CareerAuditScreen(prefs: AppPrefs) {
                         }
                         auditResult = GeminiClient.generate(
                             prefs.apiKey,
-                            "$tone
-Anurag's Today Report:
-Completed: $done
-Missed: $missed
-Give a sharp career & discipline verdict and tomorrow's non-negotiable action plan."
+                            "$tone\nAnurag's Today Report:\nCompleted: $done\nMissed: $missed\nGive a sharp career & discipline verdict and tomorrow's non-negotiable action plan."
                         )
                         loading = false
                     }
