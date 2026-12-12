@@ -10,14 +10,15 @@ import android.os.Bundle
 import android.provider.Settings
 import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -32,9 +33,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
@@ -49,14 +54,14 @@ import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.util.Locale
 
-val BgObsidian = Color(0xFF06080F)
-val CardGlass = Color(0xFF0F1423)
-val CardGlassLight = Color(0xFF161D33)
+val BgObsidian = Color(0xFF05070E)
+val CardGlass = Color(0xFF0D1324)
+val CardGlassLight = Color(0xFF151E38)
 val NeonCyan = Color(0xFF00F5D4)
 val NeonViolet = Color(0xFF9B5DE5)
 val NeonPink = Color(0xFFFF2A6D)
 val NeonAmber = Color(0xFFFEE440)
-val TextMuted = Color(0xFF8E9AAF)
+val TextMuted = Color(0xFF8B99B5)
 
 class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
@@ -89,7 +94,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
             if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
                 tts?.setLanguage(Locale.US)
             }
-            tts?.setSpeechRate(1.02f)
+            tts?.setSpeechRate(1.03f)
             ttsReady = true
             pendingSpeech?.let { speakOut(it); pendingSpeech = null }
         }
@@ -107,30 +112,72 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 }
 
 @Composable
+fun CyberAmbientBackground() {
+    val infinite = rememberInfiniteTransition(label = "bg_orb")
+    val shift by infinite.animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(7000, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "shift"
+    )
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        drawRect(Brush.verticalGradient(listOf(Color(0xFF0A0F24), BgObsidian, Color(0xFF0D061A))))
+        drawCircle(
+            brush = Brush.radialGradient(listOf(NeonCyan.copy(alpha = 0.14f), Color.Transparent), radius = size.width * 0.7f),
+            center = Offset(size.width * (0.15f + 0.2f * shift), size.height * 0.12f),
+            radius = size.width * 0.7f
+        )
+        drawCircle(
+            brush = Brush.radialGradient(listOf(NeonViolet.copy(alpha = 0.16f), Color.Transparent), radius = size.width * 0.8f),
+            center = Offset(size.width * (0.85f - 0.2f * shift), size.height * 0.78f),
+            radius = size.width * 0.8f
+        )
+    }
+}
+
+@Composable
 fun GlassCard(modifier: Modifier = Modifier, glowColor: Color = NeonCyan, content: @Composable ColumnScope.() -> Unit) {
     Box(
         modifier = modifier.fillMaxWidth()
-            .shadow(12.dp, RoundedCornerShape(22.dp), ambientColor = glowColor.copy(alpha = 0.35f), spotColor = glowColor.copy(alpha = 0.45f))
-            .clip(RoundedCornerShape(22.dp))
-            .background(Brush.linearGradient(listOf(CardGlassLight.copy(alpha = 0.92f), CardGlass.copy(alpha = 0.96f))))
-            .border(BorderStroke(1.dp, Brush.linearGradient(listOf(glowColor.copy(alpha = 0.55f), NeonViolet.copy(alpha = 0.25f), Color.Transparent))), RoundedCornerShape(22.dp))
+            .shadow(14.dp, RoundedCornerShape(24.dp), ambientColor = glowColor.copy(alpha = 0.3f), spotColor = glowColor.copy(alpha = 0.45f))
+            .clip(RoundedCornerShape(24.dp))
+            .background(Brush.linearGradient(listOf(CardGlassLight.copy(alpha = 0.88f), CardGlass.copy(alpha = 0.94f))))
+            .border(BorderStroke(1.dp, Brush.linearGradient(listOf(glowColor.copy(alpha = 0.6f), NeonViolet.copy(alpha = 0.25f), Color.White.copy(alpha = 0.05f)))), RoundedCornerShape(24.dp))
             .padding(16.dp)
-    ) { Column(verticalArrangement = Arrangement.spacedBy(8.dp), content = content) }
+    ) { Column(verticalArrangement = Arrangement.spacedBy(10.dp), content = content) }
 }
 
 @Composable
 fun NeonButton(text: String, icon: ImageVector? = null, colors: List<Color> = listOf(NeonCyan, NeonViolet), modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
-        modifier = modifier.shadow(10.dp, RoundedCornerShape(16.dp), spotColor = colors.first().copy(alpha = 0.5f))
+        modifier = modifier.shadow(12.dp, RoundedCornerShape(16.dp), spotColor = colors.first().copy(alpha = 0.55f))
             .clip(RoundedCornerShape(16.dp))
             .background(Brush.horizontalGradient(colors))
             .clickable { onClick() }
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 14.dp, vertical = 13.dp),
         contentAlignment = Alignment.Center
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (icon != null) Icon(icon, contentDescription = null, tint = Color(0xFF05070D), modifier = Modifier.size(18.dp))
-            Text(text, color = Color(0xFF05070D), fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+            if (icon != null) Icon(icon, contentDescription = null, tint = Color(0xFF04060C), modifier = Modifier.size(18.dp))
+            Text(text, color = Color(0xFF04060C), fontWeight = FontWeight.Black, fontSize = 12.sp, letterSpacing = 0.3.sp)
+        }
+    }
+}
+
+@Composable
+fun ExecutionRing(progress: Float, done: Int, total: Int) {
+    val animProgress by animateFloatAsState(targetValue = progress, animationSpec = tween(700, easing = FastOutSlowInEasing), label = "ring")
+    Box(modifier = Modifier.size(68.dp), contentAlignment = Alignment.Center) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawArc(Color(0xFF1D2847), 0f, 360f, false, style = Stroke(7.dp.toPx(), cap = StrokeCap.Round))
+            drawArc(
+                Brush.sweepGradient(listOf(NeonCyan, NeonViolet, NeonPink, NeonCyan)),
+                -90f, 360f * animProgress, false,
+                style = Stroke(7.dp.toPx(), cap = StrokeCap.Round)
+            )
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("${(animProgress * 100).toInt()}%", color = Color.White, fontWeight = FontWeight.Black, fontSize = 13.sp)
+            Text("$done/$total", color = NeonCyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -165,7 +212,8 @@ fun KaiSelfOSApp(blockedPkg: String?, speakAlert: String?, onSpeak: (String) -> 
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0B1021), BgObsidian, Color(0xFF090614))))) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        CyberAmbientBackground()
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {
@@ -177,17 +225,17 @@ fun KaiSelfOSApp(blockedPkg: String?, speakAlert: String?, onSpeak: (String) -> 
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(NeonCyan))
                             Text("KAI // SELF OS", fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Black, fontSize = 19.sp, color = Color.White)
-                            Box(modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(NeonViolet.copy(alpha = 0.25f)).border(1.dp, NeonViolet.copy(alpha = 0.6f), RoundedCornerShape(8.dp)).padding(horizontal = 6.dp, vertical = 2.dp)) {
-                                Text("VOICE v3", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Box(modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Brush.horizontalGradient(listOf(NeonCyan.copy(alpha = 0.25f), NeonViolet.copy(alpha = 0.25f)))).border(1.dp, NeonCyan.copy(alpha = 0.6f), RoundedCornerShape(8.dp)).padding(horizontal = 7.dp, vertical = 2.dp)) {
+                                Text("PRO v4", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
                             }
                         }
                         Text("ANURAG • 46KG BULK • BSC + BCA + KAIVORLO", fontSize = 10.sp, letterSpacing = 1.sp, color = TextMuted)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Box(modifier = Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(CardGlassLight).border(1.dp, NeonPink.copy(alpha = 0.4f), RoundedCornerShape(13.dp)).clickable { onStopSpeak() }, contentAlignment = Alignment.Center) {
+                        Box(modifier = Modifier.size(40.dp).clip(RoundedCornerShape(14.dp)).background(CardGlassLight).border(1.dp, NeonPink.copy(alpha = 0.5f), RoundedCornerShape(14.dp)).clickable { onStopSpeak() }, contentAlignment = Alignment.Center) {
                             Icon(Icons.Default.VolumeOff, contentDescription = "Mute", tint = NeonPink, modifier = Modifier.size(20.dp))
                         }
-                        Box(modifier = Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(CardGlassLight).border(1.dp, NeonCyan.copy(alpha = 0.4f), RoundedCornerShape(13.dp)).clickable { showSettings = true }, contentAlignment = Alignment.Center) {
+                        Box(modifier = Modifier.size(40.dp).clip(RoundedCornerShape(14.dp)).background(CardGlassLight).border(1.dp, NeonCyan.copy(alpha = 0.5f), RoundedCornerShape(14.dp)).clickable { showSettings = true }, contentAlignment = Alignment.Center) {
                             Icon(Icons.Default.Tune, contentDescription = "Settings", tint = NeonCyan, modifier = Modifier.size(20.dp))
                         }
                     }
@@ -196,24 +244,25 @@ fun KaiSelfOSApp(blockedPkg: String?, speakAlert: String?, onSpeak: (String) -> 
             bottomBar = {
                 Box(
                     modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp)
-                        .shadow(16.dp, RoundedCornerShape(26.dp), spotColor = NeonViolet.copy(alpha = 0.4f))
-                        .clip(RoundedCornerShape(26.dp)).background(CardGlass.copy(alpha = 0.95f))
-                        .border(1.dp, Brush.horizontalGradient(listOf(NeonCyan.copy(alpha = 0.4f), NeonViolet.copy(alpha = 0.4f))), RoundedCornerShape(26.dp))
+                        .shadow(20.dp, RoundedCornerShape(28.dp), spotColor = NeonCyan.copy(alpha = 0.35f))
+                        .clip(RoundedCornerShape(28.dp)).background(CardGlass.copy(alpha = 0.94f))
+                        .border(1.dp, Brush.horizontalGradient(listOf(NeonCyan.copy(alpha = 0.5f), NeonViolet.copy(alpha = 0.5f), NeonPink.copy(alpha = 0.4f))), RoundedCornerShape(28.dp))
                         .padding(vertical = 8.dp, horizontal = 4.dp)
                 ) {
                     val items = listOf("Today" to Icons.Default.Bolt, "KaiTalk" to Icons.Default.Mic, "Health" to Icons.Default.FitnessCenter, "Study" to Icons.Default.AutoAwesome, "Audit" to Icons.Default.Whatshot)
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.CenterVertically) {
                         items.forEachIndexed { idx, (label, icon) ->
                             val selected = selectedTab == idx
-                            val pillBg by animateColorAsState(if (selected) NeonCyan.copy(alpha = 0.18f) else Color.Transparent, label = "")
-                            val tint by animateColorAsState(if (selected) NeonCyan else TextMuted, label = "")
+                            val pillBg by animateColorAsState(if (selected) NeonCyan.copy(alpha = 0.2f) else Color.Transparent, tween(250), label = "")
+                            val tint by animateColorAsState(if (selected) NeonCyan else TextMuted, tween(250), label = "")
+                            val scale by animateFloatAsState(if (selected) 1.06f else 1f, spring(dampingRatio = 0.6f), label = "")
                             Column(
-                                modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(pillBg).clickable { selectedTab = idx }.padding(horizontal = 10.dp, vertical = 6.dp),
+                                modifier = Modifier.scale(scale).clip(RoundedCornerShape(18.dp)).background(pillBg).clickable { selectedTab = idx }.padding(horizontal = 10.dp, vertical = 6.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.height(2.dp))
-                                Text(label, fontSize = 10.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, color = tint)
+                                Text(label, fontSize = 10.sp, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Normal, color = tint)
                             }
                         }
                     }
@@ -233,12 +282,21 @@ fun KaiSelfOSApp(blockedPkg: String?, speakAlert: String?, onSpeak: (String) -> 
                         Text("Focus mode active hai. Pehle apna target complete kar!", color = Color.White, fontSize = 12.sp)
                     }
                 }
-                when (selectedTab) {
-                    0 -> TodayAndLockScreen(prefs, onSpeak)
-                    1 -> KaiVoiceAssistantScreen(prefs, onSpeak)
-                    2 -> HealthAndMealsScreen(prefs, onSpeak)
-                    3 -> StudyHubScreen(prefs, onSpeak)
-                    4 -> CareerAuditScreen(prefs, onSpeak)
+                AnimatedContent(
+                    targetState = selectedTab,
+                    transitionSpec = {
+                        (fadeIn(tween(260)) + slideInHorizontally(tween(260)) { if (targetState > initialState) 70 else -70 })
+                            .togetherWith(fadeOut(tween(180)) + slideOutHorizontally(tween(180)) { if (targetState > initialState) -70 else 70 })
+                    },
+                    label = "tab_transition"
+                ) { tab ->
+                    when (tab) {
+                        0 -> TodayAndLockScreen(prefs, onSpeak)
+                        1 -> KaiVoiceAssistantScreen(prefs, onSpeak)
+                        2 -> HealthAndMealsScreen(prefs, onSpeak)
+                        3 -> StudyHubScreen(prefs, onSpeak)
+                        4 -> CareerAuditScreen(prefs, onSpeak)
+                    }
                 }
             }
         }
@@ -278,8 +336,11 @@ fun KaiSelfOSApp(blockedPkg: String?, speakAlert: String?, onSpeak: (String) -> 
 fun KaiVoiceAssistantScreen(prefs: AppPrefs, onSpeak: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     var spokenText by remember { mutableStateOf("") }
-    var kaiReply by remember { mutableStateOf("Mic dabao aur seedha baat karo — English speaking practice, BSc/BCA doubt, diet, ya koi bhi sawaal. Kai awaaz mein jawab dega!") }
+    var kaiReply by remember { mutableStateOf("Pulsing Orb dabao aur seedha baat karo — English speaking, BSc/BCA doubt, ya Daily 10-Question Test!") }
     var loading by remember { mutableStateOf(false) }
+
+    val pulse = rememberInfiniteTransition(label = "orb_pulse")
+    val orbScale by pulse.animateFloat(0.95f, 1.07f, infiniteRepeatable(tween(1300, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "scale")
 
     val speechLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
@@ -297,22 +358,42 @@ fun KaiVoiceAssistantScreen(prefs: AppPrefs, onSpeak: (String) -> Unit) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
             GlassCard(glowColor = NeonCyan) {
-                Text("KAI LIVE VOICE LINK", fontWeight = FontWeight.Black, color = NeonCyan, fontSize = 14.sp)
-                Text("Bina type kiye seedha bol ke baat kar — English coach, study mentor, aur accountability partner.", fontSize = 12.sp, color = TextMuted)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    NeonButton(text = "SPEAK TO KAI (MIC)", icon = Icons.Default.Mic, colors = listOf(NeonCyan, NeonViolet), modifier = Modifier.weight(1f)) {
-                        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
-                            putExtra(RecognizerIntent.EXTRA_PROMPT, "Bol bhai, Kai sun raha hai...")
-                        }
-                        speechLauncher.launch(intent)
+                Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("KAI NEURAL VOICE CORE", fontWeight = FontWeight.Black, color = NeonCyan, fontSize = 13.sp, letterSpacing = 1.sp)
+                    Box(
+                        modifier = Modifier.size(96.dp).scale(orbScale)
+                            .shadow(24.dp, CircleShape, spotColor = NeonCyan)
+                            .clip(CircleShape)
+                            .background(Brush.radialGradient(listOf(NeonCyan, NeonViolet, Color(0xFF1A0B3B))))
+                            .border(2.dp, Color.White.copy(alpha = 0.6f), CircleShape)
+                            .clickable {
+                                val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
+                                    putExtra(RecognizerIntent.EXTRA_PROMPT, "Bol bhai, Kai sun raha hai...")
+                                }
+                                speechLauncher.launch(intent)
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Default.Mic, contentDescription = "Speak", tint = Color(0xFF04060C), modifier = Modifier.size(38.dp))
                     }
-                    NeonButton(text = "English Coach", icon = Icons.Default.RecordVoiceOver, colors = listOf(NeonAmber, NeonPink), modifier = Modifier.weight(1f)) {
+                    Text("TAP ORB TO TALK DIRECTLY", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = TextMuted, letterSpacing = 1.sp)
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    NeonButton(text = "5 English Words", icon = Icons.Default.RecordVoiceOver, colors = listOf(NeonAmber, NeonPink), modifier = Modifier.weight(1f)) {
                         loading = true
                         scope.launch {
-                            val reply = GeminiClient.generate(prefs.apiKey, "Give Anurag 3 daily-use English words with Hindi meaning and ask him 1 simple question in English to reply by voice. Keep it short for voice output.")
+                            val reply = GeminiClient.generate(prefs.apiKey, "Give Anurag 5 easy daily-use English words with Hindi meaning and ask him 1 question in English to answer. Keep it clear.")
                             kaiReply = reply; loading = false; onSpeak(reply)
+                        }
+                    }
+                    NeonButton(text = "Daily 10-Q Test", icon = Icons.Default.Quiz, colors = listOf(NeonViolet, NeonCyan), modifier = Modifier.weight(1f)) {
+                        loading = true
+                        scope.launch {
+                            val reply = GeminiClient.generate(prefs.apiKey, "Create a 10-question Daily Test for Anurag: 3 from BSc 3rd sem CBZ, 3 from BCA Computer basics, 2 from Reasoning/Maths, 2 from English Grammar, with answer key at bottom.")
+                            kaiReply = reply; loading = false; onSpeak("Aaj ka 10 question test taiyar hai Anurag.")
                         }
                     }
                 }
@@ -324,10 +405,10 @@ fun KaiVoiceAssistantScreen(prefs: AppPrefs, onSpeak: (String) -> Unit) {
         item {
             GlassCard(glowColor = NeonCyan) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("KAI VOICE RESPONSE", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = NeonCyan)
+                    Text("KAI LIVE OUTPUT", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = NeonCyan)
                     Icon(Icons.Default.VolumeUp, contentDescription = "Replay", tint = NeonCyan, modifier = Modifier.size(20.dp).clickable { onSpeak(kaiReply) })
                 }
-                Text(if (loading) "Kai soch raha hai..." else kaiReply, color = Color.White, fontSize = 14.sp, lineHeight = 20.sp)
+                Text(if (loading) "Kai neural core processing..." else kaiReply, color = Color.White, fontSize = 13.sp, lineHeight = 20.sp)
             }
         }
     }
@@ -352,11 +433,13 @@ fun TodayAndLockScreen(prefs: AppPrefs, onSpeak: (String) -> Unit) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
             GlassCard(glowColor = NeonCyan) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("DAILY EXECUTION METER", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = NeonCyan)
-                    Text("$completedCount / ${tasks.size} DONE", fontSize = 12.sp, fontWeight = FontWeight.Black, color = Color.White)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("DAILY EXECUTION SCORE", fontSize = 11.sp, fontWeight = FontWeight.Black, color = NeonCyan, letterSpacing = 1.sp)
+                        Text(if (completedCount == tasks.size) "GOD MODE UNLOCKED!" else "Har task complete kar — zero excuses.", fontSize = 12.sp, color = Color.White)
+                    }
+                    ExecutionRing(progress, completedCount, tasks.size)
                 }
-                LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape), color = NeonCyan, trackColor = Color(0xFF1E2742))
             }
         }
         item {
@@ -377,16 +460,16 @@ fun TodayAndLockScreen(prefs: AppPrefs, onSpeak: (String) -> Unit) {
             var checked by remember { mutableStateOf(prefs.isTaskDone(key)) }
             Row(
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
-                    .background(if (checked) NeonCyan.copy(alpha = 0.08f) else CardGlass)
-                    .border(1.dp, if (checked) NeonCyan.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.08f), RoundedCornerShape(18.dp))
+                    .background(if (checked) NeonCyan.copy(alpha = 0.09f) else CardGlass)
+                    .border(1.dp, if (checked) NeonCyan.copy(alpha = 0.65f) else Color.White.copy(alpha = 0.08f), RoundedCornerShape(18.dp))
                     .clickable { checked = !checked; prefs.setTaskDone(key, checked); if (checked) onSpeak("Shabash, task complete!") }
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                    .padding(horizontal = 14.dp, vertical = 13.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Box(modifier = Modifier.size(24.dp).clip(RoundedCornerShape(8.dp)).background(if (checked) NeonCyan else Color(0xFF1E2742)), contentAlignment = Alignment.Center) {
                     if (checked) Icon(Icons.Default.Check, contentDescription = null, tint = BgObsidian, modifier = Modifier.size(16.dp))
                 }
-                Text(label, color = if (checked) TextMuted else Color.White, fontSize = 13.sp)
+                Text(label, color = if (checked) TextMuted else Color.White, fontSize = 13.sp, fontWeight = if (checked) FontWeight.Normal else FontWeight.Medium)
             }
         }
     }
@@ -443,7 +526,7 @@ fun StudyHubScreen(prefs: AppPrefs, onSpeak: (String) -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Plan A: BSc (CBZ)", "Plan B: BCA (0-to-Pro)", "Competitive").forEach { item ->
                     val active = track == item
-                    Box(modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(if (active) NeonCyan.copy(alpha = 0.2f) else CardGlass).border(1.dp, if (active) NeonCyan else Color.White.copy(alpha = 0.1f), RoundedCornerShape(14.dp)).clickable { track = item }.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    Box(modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(if (active) NeonCyan.copy(alpha = 0.22f) else CardGlass).border(1.dp, if (active) NeonCyan else Color.White.copy(alpha = 0.1f), RoundedCornerShape(14.dp)).clickable { track = item }.padding(horizontal = 12.dp, vertical = 8.dp)) {
                         Text(item, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (active) NeonCyan else TextMuted)
                     }
                 }
