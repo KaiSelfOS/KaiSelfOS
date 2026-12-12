@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.anurag.kaiselfos.ai.GeminiClient
+import com.anurag.kaiselfos.brain.KaiBrainEngine
 import com.anurag.kaiselfos.alarm.AlarmScheduler
 import com.anurag.kaiselfos.data.AppPrefs
 import kotlinx.coroutines.launch
@@ -336,23 +337,42 @@ fun KaiSelfOSApp(blockedPkg: String?, speakAlert: String?, onSpeak: (String) -> 
 
 @Composable
 fun KaiVoiceAssistantScreen(prefs: AppPrefs, onSpeak: (String) -> Unit) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var spokenText by remember { mutableStateOf("") }
-    var kaiReply by remember { mutableStateOf("Pulsing Orb dabao aur seedha baat karo — English speaking, BSc/BCA doubt, ya Daily 10-Question Test!") }
+    var currentTopic by remember { mutableStateOf(KaiBrainEngine.getNextTopic(context).second) }
+    var kaiReply by remember { mutableStateOf("Main tera Autonomous Brain hoon Anurag. 'CHAL PADHAI SHURU KAR' dabao — main khud tera CSJMU Botany, BCA aur Career syllabus line-by-line padhaunga!") }
     var loading by remember { mutableStateOf(false) }
 
     val pulse = rememberInfiniteTransition(label = "orb_pulse")
     val orbScale by pulse.animateFloat(0.95f, 1.07f, infiniteRepeatable(tween(1300, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "scale")
 
+    fun runAutoBrain(command: String? = null, moveNext: Boolean = false) {
+        if (moveNext) {
+            KaiBrainEngine.advanceTopic(context)
+            currentTopic = KaiBrainEngine.getNextTopic(context).second
+        }
+        loading = true
+        scope.launch {
+            val reply = KaiBrainEngine.generateAutonomousLesson(context, prefs, command)
+            kaiReply = reply
+            loading = false
+            onSpeak(reply)
+        }
+    }
+
     val speechLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
             val heard = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull() ?: ""
             if (heard.isNotBlank()) {
-                spokenText = heard; loading = true
-                scope.launch {
-                    val reply = GeminiClient.generate(prefs.apiKey, "You are KAI, Anurag's personal AI mentor & big brother in Kanpur (19yo, 46kg weight gain, BSc 3rd sem CBZ, BCA 2nd sem, YouTuber Kaivorlo Gaming). Reply in natural spoken Hinglish in 3-5 short sentences without markdown symbols so TTS reads it smoothly. Anurag said: $heard")
-                    kaiReply = reply; loading = false; onSpeak(reply)
+                spokenText = heard
+                val lower = heard.lowercase()
+                if (lower.contains("lock") || lower.contains("block")) {
+                    prefs.focusLockEndMillis = System.currentTimeMillis() + (45 * 60_000L)
+                    prefs.focusLockActive = true
                 }
+                val isNext = lower.contains("next") || lower.contains("agla") || lower.contains("aage")
+                runAutoBrain(customCommand = if (isNext) null else heard, moveNext = isNext)
             }
         }
     }
@@ -360,11 +380,36 @@ fun KaiVoiceAssistantScreen(prefs: AppPrefs, onSpeak: (String) -> Unit) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
             GlassCard(glowColor = NeonCyan) {
-                Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("KAI NEURAL VOICE CORE", fontWeight = FontWeight.Black, color = NeonCyan, fontSize = 13.sp, letterSpacing = 1.sp)
+                Text("AUTONOMOUS AI BRAIN • ACTIVE QUEUE", fontSize = 10.sp, fontWeight = FontWeight.Black, color = NeonCyan, letterSpacing = 1.sp)
+                Text(currentTopic, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    NeonButton(
+                        text = "CHAL PADHAI SHURU KAR",
+                        icon = Icons.Default.Psychology,
+                        colors = listOf(NeonCyan, NeonViolet),
+                        modifier = Modifier.weight(1.3f)
+                    ) {
+                        runAutoBrain(customCommand = null, moveNext = false)
+                    }
+                    NeonButton(
+                        text = "AGLA TOPIC ->",
+                        icon = Icons.Default.SkipNext,
+                        colors = listOf(NeonAmber, NeonPink),
+                        modifier = Modifier.weight(0.9f)
+                    ) {
+                        runAutoBrain(customCommand = null, moveNext = true)
+                    }
+                }
+            }
+        }
+
+        item {
+            GlassCard(glowColor = NeonViolet) {
+                Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(
-                        modifier = Modifier.size(96.dp).scale(orbScale)
-                            .shadow(24.dp, CircleShape, spotColor = NeonCyan)
+                        modifier = Modifier.size(84.dp).scale(orbScale)
+                            .shadow(22.dp, CircleShape, spotColor = NeonCyan)
                             .clip(CircleShape)
                             .background(Brush.radialGradient(listOf(NeonCyan, NeonViolet, Color(0xFF1A0B3B))))
                             .border(2.dp, Color.White.copy(alpha = 0.6f), CircleShape)
@@ -372,45 +417,30 @@ fun KaiVoiceAssistantScreen(prefs: AppPrefs, onSpeak: (String) -> Unit) {
                                 val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                                     putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                                     putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
-                                    putExtra(RecognizerIntent.EXTRA_PROMPT, "Bol bhai, Kai sun raha hai...")
+                                    putExtra(RecognizerIntent.EXTRA_PROMPT, "Bol bhai: 'Agla topic padha', 'Phone lock kar', ya apna jawab bol...")
                                 }
                                 speechLauncher.launch(intent)
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Default.Mic, contentDescription = "Speak", tint = Color(0xFF04060C), modifier = Modifier.size(38.dp))
+                        Icon(Icons.Default.Mic, contentDescription = "Speak", tint = Color(0xFF04060C), modifier = Modifier.size(34.dp))
                     }
-                    Text("TAP ORB TO TALK DIRECTLY", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = TextMuted, letterSpacing = 1.sp)
-                }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    NeonButton(text = "5 English Words", icon = Icons.Default.RecordVoiceOver, colors = listOf(NeonAmber, NeonPink), modifier = Modifier.weight(1f)) {
-                        loading = true
-                        scope.launch {
-                            val reply = GeminiClient.generate(prefs.apiKey, "Give Anurag 5 easy daily-use English words with Hindi meaning and ask him 1 question in English to answer. Keep it clear.")
-                            kaiReply = reply; loading = false; onSpeak(reply)
-                        }
-                    }
-                    NeonButton(text = "Daily 10-Q Test", icon = Icons.Default.Quiz, colors = listOf(NeonViolet, NeonCyan), modifier = Modifier.weight(1f)) {
-                        loading = true
-                        scope.launch {
-                            val reply = GeminiClient.generate(prefs.apiKey, "Create a 10-question Daily Test for Anurag: 3 from BSc 3rd sem CBZ, 3 from BCA Computer basics, 2 from Reasoning/Maths, 2 from English Grammar, with answer key at bottom.")
-                            kaiReply = reply; loading = false; onSpeak("Aaj ka 10 question test taiyar hai Anurag.")
-                        }
-                    }
+                    Text("BOL KE ORDER DE (ANSWER / NEXT / LOCK PHONE)", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = TextMuted)
                 }
             }
         }
+
         if (spokenText.isNotBlank()) {
             item { GlassCard(glowColor = NeonViolet) { Text("TUNE BOLA:", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = NeonViolet); Text(spokenText, color = Color.White, fontSize = 13.sp) } }
         }
+
         item {
             GlassCard(glowColor = NeonCyan) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("KAI LIVE OUTPUT", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = NeonCyan)
+                    Text("KAI LIVE CLASSROOM", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = NeonCyan)
                     Icon(Icons.Default.VolumeUp, contentDescription = "Replay", tint = NeonCyan, modifier = Modifier.size(20.dp).clickable { onSpeak(kaiReply) })
                 }
-                Text(if (loading) "Kai neural core processing..." else kaiReply, color = Color.White, fontSize = 13.sp, lineHeight = 20.sp)
+                Text(if (loading) "Kai Brain lesson taiyar kar raha hai..." else kaiReply, color = Color.White, fontSize = 13.sp, lineHeight = 20.sp)
             }
         }
     }
