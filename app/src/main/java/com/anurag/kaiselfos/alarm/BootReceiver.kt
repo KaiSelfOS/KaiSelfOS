@@ -1,12 +1,13 @@
 package com.anurag.kaiselfos.alarm
-import android.content.BroadcastReceiver
-import android.content.Context
-import android.content.Intent
+import android.content.*
+import android.os.Build
 
 class BootReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == "android.intent.action.QUICKBOOT_POWERON") {
-            AlarmScheduler.setupDefaultSchedule(context)
+    override fun onReceive(c: Context, i: Intent) {
+        if (i.action == Intent.ACTION_BOOT_COMPLETED || i.action == "android.intent.action.QUICKBOOT_POWERON") {
+            val s = Intent(c, KaiGuardianService::class.java)
+            if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(s) else c.startService(s)
+            AlarmScheduler.setupDefaultSchedule(c)
         }
     }
 }

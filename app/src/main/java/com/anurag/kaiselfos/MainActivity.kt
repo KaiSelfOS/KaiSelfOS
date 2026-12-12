@@ -195,6 +195,8 @@ fun KaiSelfOSApp(blockedPkg: String?, speakAlert: String?, onSpeak: (String) -> 
 
     LaunchedEffect(Unit) {
         AlarmScheduler.setupDefaultSchedule(context)
+        val g = Intent(context, com.anurag.kaiselfos.alarm.KaiGuardianService::class.java)
+        if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(g) else context.startService(g)
         val perms = mutableListOf(Manifest.permission.RECORD_AUDIO)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) perms.add(Manifest.permission.POST_NOTIFICATIONS)
         val missing = perms.filter { ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED }

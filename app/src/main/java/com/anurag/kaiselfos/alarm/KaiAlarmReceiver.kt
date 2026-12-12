@@ -14,6 +14,9 @@ class KaiAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val title = intent.getStringExtra("title") ?: "KaiSelfOS Reminder"
         val message = intent.getStringExtra("message") ?: "Anurag, uth ja aur apna kaam shuru kar!"
+        val id = intent.getIntExtra("id", 100); val h = intent.getIntExtra("hour", -1); val m = intent.getIntExtra("minute", -1)
+        val dow = if (intent.hasExtra("dayOfWeek")) intent.getIntExtra("dayOfWeek", -1) else null
+        if (h >= 0 && m >= 0) AlarmScheduler.scheduleExact(context, id, h, m, title, message, dow)
         val channelId = "kaiselfos_voice_alarms"
 
         val openIntent = Intent(context, MainActivity::class.java).apply {

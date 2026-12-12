@@ -1,49 +1,32 @@
 package com.anurag.kaiselfos.alarm
-
-import android.app.AlarmManager
-import android.app.PendingIntent
-import android.content.Context
-import android.content.Intent
+import android.app.*
+import android.content.*
+import android.os.Build
 import java.util.Calendar
 
 object AlarmScheduler {
-    fun scheduleDaily(context: Context, id: Int, hour: Int, minute: Int, title: String, message: String, dayOfWeek: Int? = null) {
-        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val intent = Intent(context, KaiAlarmReceiver::class.java).apply {
-            putExtra("title", title)
-            putExtra("message", message)
+    fun scheduleExact(ctx: Context, id: Int, h: Int, m: Int, t: String, msg: String, dow: Int? = null) {
+        val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val i = Intent(ctx, KaiAlarmReceiver::class.java).apply {
+            putExtra("id", id); putExtra("hour", h); putExtra("minute", m); putExtra("title", t); putExtra("message", msg)
+            if (dow != null) putExtra("dayOfWeek", dow)
         }
-        val pendingIntent = PendingIntent.getBroadcast(
-            context, id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
+        val pi = PendingIntent.getBroadcast(ctx, id, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val cal = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, hour)
-            set(Calendar.MINUTE, minute)
-            set(Calendar.SECOND, 0)
-            if (dayOfWeek != null) {
-                set(Calendar.DAY_OF_WEEK, dayOfWeek)
-            }
-            if (timeInMillis <= System.currentTimeMillis()) {
-                add(if (dayOfWeek != null) Calendar.WEEK_OF_YEAR else Calendar.DAY_OF_YEAR, 1)
-            }
+            set(Calendar.HOUR_OF_DAY, h); set(Calendar.MINUTE, m); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+            if (dow != null) set(Calendar.DAY_OF_WEEK, dow)
+            if (timeInMillis <= System.currentTimeMillis()) add(if (dow != null) Calendar.WEEK_OF_YEAR else Calendar.DAY_OF_YEAR, 1)
         }
-
-        alarmManager.setRepeating(
-            AlarmManager.RTC_WAKEUP,
-            cal.timeInMillis,
-            if (dayOfWeek != null) AlarmManager.INTERVAL_DAY * 7 else AlarmManager.INTERVAL_DAY,
-            pendingIntent
-        )
+        if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pi)
+        else am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pi)
     }
-
-    fun setupDefaultSchedule(context: Context) {
-        scheduleDaily(context, 101, 7, 30, "Morning Diet + BSc Plan A", "46kg Weight Gain: 4 Boiled Eggs + Banana/Oats + 45m BSc Revision.")
-        scheduleDaily(context, 102, 13, 30, "Afternoon Meal + BCA Plan B", "Dal-Chawal-Sabzi/Chicken + 1 hr BCA Computer Fundamentals.")
-        scheduleDaily(context, 103, 17, 0, "Friday Weekly Grocery List!", "Shaam 5 baj gaye! Poore hafte ka budget ration (Eggs, Chicken, Dal, Rice, Oats, Veggies) le aa.", Calendar.FRIDAY)
-        scheduleDaily(context, 104, 18, 0, "6:00 PM GYM / WORKOUT TIME!", "46kg se mass gain karna hai. Phone side rakh aur workout shuru kar!")
-        scheduleDaily(context, 105, 19, 30, "Call Maa & Friends Reminder", "Maa ko call karke haal-chaal le aur doston se baat kar.")
-        scheduleDaily(context, 106, 20, 30, "Kaivorlo Gaming + Daily Test", "Stream / Content kaam khatam karke KaiSelfOS ka Daily Test aur Career Audit de.")
-        scheduleDaily(context, 107, 23, 0, "Sleep & Recovery Alarm", "Muscle recovery aur kal ke focus ke liye phone band karke so ja.")
+    fun setupDefaultSchedule(ctx: Context) {
+        scheduleExact(ctx, 101, 7, 30, "Morning Diet + BSc", "Anurag uth ja! 4 ande aur kela kha, phir 45 minute BSc padh.")
+        scheduleExact(ctx, 102, 13, 30, "Lunch + BCA Plan B", "Dopahar ka khana kha aur 1 ghanta BCA computer basics padh.")
+        scheduleExact(ctx, 103, 17, 0, "Friday 5 PM Grocery!", "Shaam 5 baj gaye! Poore hafte ka ration anda, chicken, dal, chawal, oats le aa.", Calendar.FRIDAY)
+        scheduleExact(ctx, 104, 18, 0, "6:00 PM GYM TIME!", "Shaam 6 baj gaye! Phone side rakh aur workout shuru kar, 46kg se bulk karna hai!")
+        scheduleExact(ctx, 105, 19, 30, "Call Maa & Friends", "Anurag, Maa ko call karke baat kar le aur doston se haal-chaal le le.")
+        scheduleExact(ctx, 106, 20, 30, "Kaivorlo + Daily Test", "Kaivorlo Gaming ka kaam khatam kar aur raat ka daily test de.")
+        scheduleExact(ctx, 107, 23, 0, "Sleep Alarm", "Raat 11 baj gaye hain. Muscle recovery ke liye phone band karke so ja.")
     }
 }
