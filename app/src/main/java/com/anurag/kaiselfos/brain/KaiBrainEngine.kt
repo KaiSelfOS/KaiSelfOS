@@ -47,6 +47,9 @@ object KaiBrainEngine {
         } else {
             "$persona Abhi $timeVibe. Khud se Lesson $lessonNum ($topic) shuru kar. Ek insaan ki tarah bol kar shuru kar jaise 'Arre sun Anurag, chal aaj yeh topic pakadte hain...', zero se concept samjha, exam mein likhne wale 3 solid points bata, aur last mein ek chhota sa oral question pooch. 145 words ke andar rakh."
         }
-        return GeminiClient.generate(prefs.apiKey, prompt)
+                val res = GeminiClient.generate(prefs.apiKey, prompt)
+        return if (res.startsWith("Error") || res.contains("Unable to resolve host") || res.contains("timeout", ignoreCase = true)) {
+            "Arre bhai abhi net thoda down hai, par main offline mode mein bhi ready hoon! Aaj ka focus topic hai $topic. Ek kaam kar, 25 minute ka timer laga aur Bentham Hooker classification ke 3 main points revise kar le, baaki video pipeline offline queue mein chal rahi hai."
+        } else res
     }
 }
