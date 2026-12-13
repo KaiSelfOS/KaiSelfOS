@@ -13,9 +13,7 @@ object KaiBrainEngine {
         "CSJMU BSc Sem 3 Botany (B040301T): Aesthetic Characteristics of Flowering Plants & Landscaping",
         "CSJMU BSc Sem 3 Botany (B050301T): DNA Replication, Transcription & Translation in Prokaryotes",
         "CSJMU BSc Sem 3 Botany (B050301T): Principle & Working of Centrifuge, Spectrophotometer & Electrophoresis",
-        "IGNOU BCA (BCS-011): Computer Generations, Block Diagram of CPU, Memory Hierarchy & OS Basics",
-        "Competitive Reasoning & Maths: Number Series, Percentage Shortcuts & Syllogism",
-        "Spoken English & Vocabulary: 5 High-Frequency Words + Real Conversation Practice"
+        "IGNOU BCA (BCS-011): Computer Generations, Block Diagram of CPU, Memory Hierarchy & OS Basics"
     )
 
     fun getNextTopic(context: Context): Pair<Int, String> {
@@ -35,17 +33,19 @@ object KaiBrainEngine {
         val lessonNum = pair.first + 1
         val topic = pair.second
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-        val timeContext = when {
-            hour < 12 -> "Morning high-focus session"
-            hour < 17 -> "Afternoon revision session"
-            hour < 21 -> "Evening power session"
-            else -> "Night exam-ready rapid session"
+        val timeVibe = when {
+            hour < 12 -> "Subah ka fresh time hai"
+            hour < 17 -> "Dopahar ka time hai"
+            hour < 21 -> "Shaam ka gym aur hustle time hai"
+            else -> "Raat ka silent focus time hai"
         }
 
+        val persona = "Tu KAI hai — Anurag ka apna personal AI bhai, room-partner aur mentor jo Kanpur mein uske saath rehta hai (Anurag 19 saal ka hai, DAV College Kanpur se BSc 3rd sem CBZ aur IGNOU se BCA kar raha hai, 46kg weight gain aur Neokaiclassy/Kaivorlo Gaming channels chala raha hai). Bilkul asli insaan ki tarah natural local Kanpur/UP Hinglish mein baat kar — robotic bilkul nahi, jaise ek smart bada bhai ya best friend samne baith kar baat karta hai. Koi star, hashtag, ya bullet symbol mat likhna taaki voice output ekdum real insaan jaisa sunai de."
+
         val prompt = if (!customCommand.isNullOrBlank()) {
-            "You are KAI, Anurag's autonomous personal AI mentor and live teacher in Kanpur (BSc 3rd sem CBZ at DAV College, BCA 2nd sem IGNOU, 46kg weight gain, YouTuber Kaivorlo Gaming). Anurag said: $customCommand. Respond directly, take charge immediately, teach clearly in natural spoken Hinglish from zero level with exam-ready points and 1 quick recall question at the end. Keep under 160 words, NO markdown stars or hashtags so Text-to-Speech reads it smoothly."
+            "$persona Abhi $timeVibe. Anurag ne voice pe bola: '$customCommand'. Seedha ek insaan ki tarah warm, funny aur sharp jawab de. Agar woh kuch padhne ko bole toh zero level se mast desi example ke saath samjha aur last mein ek chhota sa oral sawal pooch. 135 words ke andar rakh."
         } else {
-            "You are KAI, Anurag's autonomous AI personal tutor. Current time context: $timeContext. Automatically start teaching Lesson $lessonNum: $topic. Start energetically in Hinglish, explain the core concept from absolute zero, give 3 high-scoring exam points he can write in his paper, and end with 1 short oral question for Anurag to answer out loud. Keep under 170 words, NO markdown symbols so voice output sounds completely natural."
+            "$persona Abhi $timeVibe. Khud se Lesson $lessonNum ($topic) shuru kar. Ek insaan ki tarah bol kar shuru kar jaise 'Arre sun Anurag, chal aaj yeh topic pakadte hain...', zero se concept samjha, exam mein likhne wale 3 solid points bata, aur last mein ek chhota sa oral question pooch. 145 words ke andar rakh."
         }
         return GeminiClient.generate(prefs.apiKey, prompt)
     }

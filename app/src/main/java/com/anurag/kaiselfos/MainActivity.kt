@@ -64,6 +64,82 @@ val NeonPink = Color(0xFFFF2A6D)
 val NeonAmber = Color(0xFFFEE440)
 val TextMuted = Color(0xFF8B99B5)
 
+
+object KaiJarvisVoice {
+    var active = false
+
+    fun executeCommand(
+        cmdRaw: String,
+        context: android.content.Context,
+        prefs: AppPrefs,
+        onStatus: (String) -> Unit,
+        onSpeakAndLoop: (String) -> Unit
+    ) {
+        val cmd = cmdRaw.lowercase().trim()
+        when {
+            cmd.contains("screen lock") || cmd.contains("phone lock") || cmd.contains("screen band") || cmd.contains("lock kar de") -> {
+                onStatus("JARVIS: Locking Screen...")
+                try {
+                    val intent = android.content.Intent("com.anurag.kaiselfos.ACTION_LOCK_SCREEN").apply {
+                        setPackage(context.packageName)
+                    }
+                    context.sendBroadcast(intent)
+                } catch (_: Exception) {}
+                onSpeakAndLoop("Theek hai bhai, screen lock kar raha hoon.")
+            }
+            cmd.contains("focus") || cmd.contains("app lock") || cmd.contains("block kar") -> {
+                prefs.manualLock = true
+                onSpeakAndLoop("Focus shield on kar diya hai bhai. Ab koi distraction app nahi khulega, padhai pe lag ja.")
+            }
+            cmd.contains("unlock") || cmd.contains("lock hata") || cmd.contains("lock off") -> {
+                prefs.manualLock = false
+                onSpeakAndLoop("Lock hata diya hai boss, ab phone free hai.")
+            }
+            cmd.contains("render") || cmd.contains("cartoon") || cmd.contains("video bana") -> {
+                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                    try {
+                        val conn = java.net.URL("http://127.0.0.1:8080/api/action").openConnection() as java.net.HttpURLConnection
+                        conn.requestMethod = "POST"
+                        conn.setRequestProperty("Content-Type", "application/json")
+                        conn.doOutput = true
+                        conn.outputStream.write("""{"action":"render"}""".toByteArray())
+                        conn.inputStream.bufferedReader().readText()
+                    } catch (_: Exception) {}
+                }
+                onSpeakAndLoop("Done bhai, Neokaiclassy cartoon video rendering background mein laga di hai.")
+            }
+            cmd.contains("short") || cmd.contains("clip") -> {
+                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                    try {
+                        val conn = java.net.URL("http://127.0.0.1:8080/api/action").openConnection() as java.net.HttpURLConnection
+                        conn.requestMethod = "POST"
+                        conn.setRequestProperty("Content-Type", "application/json")
+                        conn.doOutput = true
+                        conn.outputStream.write("""{"action":"shorts"}""".toByteArray())
+                        conn.inputStream.bufferedReader().readText()
+                    } catch (_: Exception) {}
+                }
+                onSpeakAndLoop("Teen vertical shorts cut karne ka order bhej diya hai bhai.")
+            }
+            cmd.contains("stop jarvis") || cmd.contains("so ja") || cmd.contains("band ho ja") -> {
+                active = false
+                onStatus("JARVIS Standby")
+                onSpeakAndLoop("Theek hai bhai, main standby pe ja raha hoon. Jab kaam ho bas Sun Kai bol dena.")
+            }
+            else -> {
+                onStatus("Kai soch raha hai...")
+                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                    val reply = com.anurag.kaiselfos.brain.KaiBrainEngine.generateAutonomousLesson(context, prefs, cmdRaw)
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                        onStatus(reply)
+                        onSpeakAndLoop(reply)
+                    }
+                }
+            }
+        }
+    }
+}
+
 class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private var ttsReady = false
